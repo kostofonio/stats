@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Мой Прогресс</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: var(--tg-theme-bg-color, #121212); color: var(--tg-theme-text-color, #ffffff); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 20px; text-align: center; }
+        .card { background: var(--tg-theme-secondary-bg-color, #1e1e1e); border-radius: 15px; padding: 15px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
+        h2 { margin-top: 0; font-size: 20px; color: var(--tg-theme-text-color, #fff); }
+        canvas { max-width: 100%; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Дофаминовый радар 🍩</h2>
+        <canvas id="donutChart"></canvas>
+    </div>
+    <div class="card">
+        <h2>Динамика недели 📊</h2>
+        <canvas id="barChart"></canvas>
+    </div>
+
+    <script>
+        // Сообщаем Телеграму, что приложение готово, и разворачиваем его
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+
+        // Достаем зашифрованные данные от бота из ссылки
+        const urlParams = new URLSearchParams(window.location.search);
+        const dataParam = urlParams.get('data');
+        
+        if (dataParam) {
+            try {
+                // Расшифровываем данные
+                const jsonStr = decodeURIComponent(escape(atob(dataParam)));
+                const data = JSON.parse(jsonStr);
+
+                // Фирменные неоновые цвета
+                const colorPills = '#00F0FF';
+                const colorRoutine = '#7000FF';
+                const colorVictories = '#FF007A';
+
+                // 1. Кольцевой график
+                new Chart(document.getElementById('donutChart'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Таблетки', 'Рутина', 'Победы'],
+                        datasets: [{
+                            data: [data.t_p, data.t_r, data.t_v],
+                            backgroundColor: [colorPills, colorRoutine, colorVictories],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: { cutout: '70%', plugins: { legend: { position: 'bottom', labels: { color: '#fff' } } } }
+                });
+
+                // 2. График по дням
+                new Chart(document.getElementById('barChart'), {
+                    type: 'bar',
+                    data: {
+                        labels: data.d,
+                        datasets: [
+                            { label: 'Таблетки', data: data.p, backgroundColor: colorPills, borderRadius: 5 },
+                            { label: 'Рутина', data: data.r, backgroundColor: colorRoutine, borderRadius: 5 },
+                            { label: 'Победы', data: data.v, backgroundColor: colorVictories, borderRadius: 5 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            x: { stacked: true, ticks: { color: '#aaa' }, grid: { display: false } },
+                            y: { stacked: true, ticks: { color: '#aaa' }, grid: { color: '#333' } }
+                        },
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            } catch (e) {
+                document.body.innerHTML = "Ошибка загрузки данных.";
+            }
+        } else {
+            document.body.innerHTML = "Нет данных для отображения. Сделай пару дел!";
+        }
+    </script>
+</body>
+</html>
